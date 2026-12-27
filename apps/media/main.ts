@@ -4,7 +4,9 @@ import {
   duplicateAsset, updateAsset, createAsset, storageEstimate, requestPersist,
   shareOrDownload, pickFiles, kindFromMime, type Asset,
 } from "@tp/core";
-import { el, icon, esc, toast, confirmDialog, formatBytes, formatDateTime } from "@tp/ui";
+import {
+  el, icon, esc, toast, confirmDialog, attachContextMenu, formatBytes, formatDateTime,
+} from "@tp/ui";
 import { initShell } from "../shared";
 
 initShell({ current: "media" });
@@ -77,6 +79,29 @@ async function render(): Promise<void> {
       add("ゴミ箱", async () => { await trashAsset(a.id); toast("ゴミ箱へ移動しました"); await render(); }, "btn small danger");
     }
     card.append(actions);
+    const download = async () => {
+      const data = await readBlob(a);
+      const ext = a.meta.pcm === true ? ".pcm" : "";
+      await shareOrDownload(new Blob([data], { type: a.mime }), a.name + (a.name.includes(".") ? "" : ext));
+    };
+    attachContextMenu(card, () => a.trashedAt ? [
+      { label: "復元", run: () => void (async () => { await restoreAsset(a.id); toast("復元しました"); await render(); })() },
+      { label: "完全削除", danger: true, run: () => void (async () => {
+        const ok = await confirmDialog({
+          title: "完全に削除しますか？", body: `「${a.name}」は元に戻せません。`,
+          okLabel: "完全削除", danger: true,
+        });
+        if (ok) { await deleteAssetForever(a.id); toast("削除しました"); await render(); }
+      })() },
+    ] : [
+      { label: "ダウンロード", run: () => void download() },
+      ...(href ? [{ label: "アプリで開く", run: () => { location.href = href; } }] : []),
+      { label: a.favorite ? "★ お気に入り解除" : "お気に入り",
+        run: () => void (async () => { a.favorite = !a.favorite; await updateAsset(a); await render(); })() },
+      { label: "複製", run: () => void (async () => { await duplicateAsset(a.id); toast("複製しました"); await render(); })() },
+      { label: "ゴミ箱へ移動", danger: true,
+        run: () => void (async () => { await trashAsset(a.id); toast("ゴミ箱へ移動しました"); await render(); })() },
+    ]);
     grid.append(card);
   }
   const projects = await listProjects();

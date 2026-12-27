@@ -1,10 +1,13 @@
 import {
   createAsset, updateAsset, listAssets, getAsset, readBlob, appendBlob,
   trashAsset, duplicateAsset, saveProject, getProject, listProjects, newProject,
-  recordActivity, detectCapabilities, probeStorage, shareOrDownload, pickFiles,
+  recordActivity, detectCapabilities, probeStorage, shareOrDownload, downloadBlob, pickFiles,
   safeFilename, storageEstimate, type Asset, type Project,
 } from "@tp/core";
-import { el, icon, esc, toast, confirmDialog, formatBytes, formatDuration, formatDateTime } from "@tp/ui";
+import {
+  el, icon, esc, toast, confirmDialog, attachContextMenu,
+  formatBytes, formatDuration, formatDateTime,
+} from "@tp/ui";
 import { initShell } from "../shared";
 import {
   computePeaks, renderPcm, encodeWav, encodeAiff, cueSheet, floatToInt16, interleave,
@@ -95,7 +98,51 @@ async function refreshList(selectId?: string): Promise<void> {
     const dur = typeof a.meta.durationSec === "number" ? formatDuration(a.meta.durationSec) : "";
     b.innerHTML = `<span class="name">${a.favorite ? "★ " : ""}${esc(a.name)}</span>
       <span class="meta">${formatDateTime(a.createdAt)}${dur ? ` ・ ${dur}` : ""} ・ ${formatBytes(a.size)}</span>`;
+    b.title = "右クリック / 長押しでダウンロードなどのメニュー";
     b.addEventListener("click", () => void openAsset(a.id));
+    attachContextMenu(b, () => [
+      { label: "ダウンロード（WAV）", run: () => void downloadAsset(a, "wav") },
+      { label: "MP3でダウンロード", run: () => void downloadAsset(a, "mp3") },
+      { label: "FLACでダウンロード", run: () => void downloadAsset(a, "flac") },
+      { label: "開く", run: () => void openAsset(a.id) },
+      {
+        label: a.favorite ? "★ お気に入り解除" : "お気に入り",
+        run: () => void (async () => {
+          a.favorite = !a.favorite;
+          await updateAsset(a);
+          if (current?.id === a.id) syncEditUi();
+          await refreshList();
+        })(),
+      },
+      {
+        label: "複製",
+        run: () => void (async () => {
+          const copy = await duplicateAsset(a.id);
+          toast("複製しました");
+          await refreshList(copy.id);
+        })(),
+      },
+      {
+        label: "ゴミ箱へ移動", danger: true,
+        run: () => void (async () => {
+          const ok = await confirmDialog({
+            title: "ゴミ箱へ移動しますか？",
+            body: `「${a.name}」をゴミ箱へ移動します。メディアフォルダから復元できます。`,
+            okLabel: "ゴミ箱へ", danger: true,
+          });
+          if (!ok) return;
+          await trashAsset(a.id);
+          if (current?.id === a.id) {
+            current = null; project = null; pcm = null; peaks = null;
+            info = { sampleRate: 48000, channels: 1, frames: 0 };
+            edit = freshEdit(); playhead = 0;
+            els.title.value = "新しい録音";
+            syncEditUi();
+          }
+          await refreshList();
+        })(),
+      },
+    ]);
     els.list.append(b);
   }
   if (selectId) await openAsset(selectId);
@@ -144,6 +191,57 @@ async function openAsset(id: string): Promise<void> {
   syncEditUi();
   await refreshList();
   setSaveState("保存済み（tools-proストレージ）");
+}
+/**
+ * Quick download from the recording list (right-click / long-press menu).
+ * The recording already lives in tools-pro storage; this renders it with its
+ * saved edit state (trim/markers/fades) when one exists.
+ */
+async function downloadAsset(asset: Asset, format: "wav" | "mp3" | "flac"): Promise<void> {
+  try {
+    toast(`${asset.name} を${format.toUpperCase()}で準備中…`);
+    if (asset.meta.pcm !== true) {
+      const raw = await readBlob(asset);
+      downloadBlob(new Blob([raw], { type: asset.mime }), safeFilename(asset.name));
+      return;
+    }
+    const buf = await readBlob(asset);
+    const assetPcm = new Int16Array(buf);
+    const channels = Number(asset.meta.channels ?? 1);
+    const assetInfo: PcmInfo = {
+      sampleRate: Number(asset.meta.sampleRate ?? 48000),
+      channels,
+      frames: Math.floor(assetPcm.length / channels),
+    };
+    const assetDur = assetInfo.frames / assetInfo.sampleRate;
+    const projects = await listProjects("voice");
+    const assetProject = projects.find((p) => p.assetId === asset.id);
+    const assetEdit: EditState = { ...freshEdit(), trimEnd: assetDur,
+      ...((assetProject?.data ?? {}) as Partial<EditState>) };
+    if (!assetEdit.trimEnd || assetEdit.trimEnd > assetDur) assetEdit.trimEnd = assetDur;
+    const rendered = renderPcm(assetPcm, assetInfo,
+      { startSec: assetEdit.trimStart, endSec: assetEdit.trimEnd },
+      { fadeInSec: assetEdit.fadeIn, fadeOutSec: assetEdit.fadeOut,
+        gainDb: assetEdit.gainDb, normalize: assetEdit.normalize });
+    const renderedInfo: PcmInfo = { ...assetInfo,
+      frames: Math.floor(rendered.length / channels) };
+    const markers = assetEdit.markers
+      .filter((m) => m.atSec >= assetEdit.trimStart && m.atSec <= assetEdit.trimEnd)
+      .map((m) => ({ ...m, atSec: m.atSec - assetEdit.trimStart }));
+    const filename = `${safeFilename(asset.name)}.${format}`;
+    let blob: Blob;
+    if (format === "wav") {
+      blob = encodeWav(rendered, renderedInfo, { bits: 16, markers, title: asset.name });
+    } else {
+      const { encodeWithMediabunny } = await import("./exporter");
+      blob = await encodeWithMediabunny(format, rendered, renderedInfo,
+        { bitrateKbps: 192, title: asset.name });
+    }
+    await shareOrDownload(blob, filename);
+    toast(`${filename} を保存しました（${formatBytes(blob.size)}）`);
+  } catch (e) {
+    toast(e instanceof Error ? e.message : "ダウンロードに失敗しました");
+  }
 }
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 function persistEdit(): void {

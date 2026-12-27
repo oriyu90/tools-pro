@@ -25,6 +25,7 @@
   .tp-logo { font-weight: 800; letter-spacing: -0.02em; font-size: 19px; text-decoration: none; white-space: nowrap; }
   .tp-logo small { display: block; font-size: 10px; font-weight: 500; color: var(--text-muted); letter-spacing: 0.04em; }
   .tp-header .spacer { flex: 1; }
+  .tp-header a, .tp-header button { white-space: nowrap; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     min-height: var(--tap); padding: 8px 16px; border-radius: 999px;
@@ -102,6 +103,22 @@
     padding: 10px 14px; box-shadow: var(--shadow); font-size: 14px; width: 100%;
     display: flex; gap: 10px; align-items: center; justify-content: space-between;
   }
+  [hidden] { display: none !important; }
+  .has-ctx { -webkit-touch-callout: none; }
+  .ctx-menu {
+    position: fixed; z-index: 100; min-width: 220px; max-width: calc(100vw - 16px);
+    background: var(--surface-3); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-m); box-shadow: var(--shadow); padding: 6px;
+    display: flex; flex-direction: column;
+  }
+  .ctx-item {
+    border: 0; background: transparent; color: var(--text); cursor: pointer;
+    text-align: left; font: inherit; font-size: 14px; font-weight: 600;
+    min-height: 44px; padding: 10px 12px; border-radius: var(--radius-s, 8px);
+  }
+  .ctx-item:hover, .ctx-item:focus-visible { background: var(--surface-2); outline: none; }
+  .ctx-item.danger { color: var(--danger, #ef4444); }
+  .ctx-item:disabled { opacity: 0.45; cursor: default; }
   .muted { color: var(--text-muted); }
   .faint { color: var(--text-faint); }
   .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
