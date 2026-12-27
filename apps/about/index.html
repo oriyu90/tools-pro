@@ -4,6 +4,7 @@
 <title>tools-proについて — tools-pro</title>
 <meta name="description" content="tools-proはstudio-riziの完全無料・広告なし・完全ローカル処理のWebツール集です。">
 <meta name="theme-color" content="#050505"><meta name="color-scheme" content="dark light">
+<script src="/theme-init.js"></script>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../page.css"></head>
@@ -28,14 +29,5 @@
 <h2>リンク</h2>
 <p><a href="/">ホーム</a> ・ <a href="/voice/">ボイスレコーダー</a> ・ <a href="/media/">メディアフォルダ</a> ・ <a href="/licenses/">ライセンス</a> ・ <a href="https://github.com/oriyu90/tools-pro">GitHub</a></p>
 </main>
-<script type="module">
-import { initShell } from "../shared.ts";
-import { setTheme } from "@tp/core";
-initShell({ current: "about" });
-const seg = document.getElementById("theme-seg");
-const sync = () => { const cur = localStorage.getItem("tp-theme") || "auto";
-  for (const b of seg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.theme === cur)); };
-seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setTheme(b.dataset.theme); sync(); });
-sync();
-</script>
+<script type="module" src="./main.ts"></script>
 </body></html>

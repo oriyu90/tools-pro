@@ -5,6 +5,18 @@
   境界 `#262626`、文字 `#f5f5f5`、補助 `#a3a3a3`。主ボタンは白地黒文字。
   色は録音の赤・マーカーの黄・状態色だけに限定。
 - ライトテーマはセマンティックトークン切替（自動/ダーク/ライト）。トークン名が契約、値は変更可。
+  全ページのヘッダーに切替ボタン（自動→ライト→ダーク循環、localStorage保存）。
+  `theme-init.js` が初回描画前にテーマとtheme-colorを解決（ちらつき防止、CSP維持のため外部ファイル）。
+  auto時はOS変更に追従し `tp-themechange` でCanvas等へ通知。切替時のみアニメーション。
+- 幅の統一：コンテナ1120px（ホーム/メディア）/ ワイド1440px（エディタ）/ ナロー760px（情報系）、
+  ガター `clamp(16px,4vw,32px)`、パネル320px・インスペクタ300px、コントロール高36/44/52px、
+  アイコン18/20/26px、文字12/13/15/17px。すべてトークン経由で参照し直書きしない。
+- 状態表現：ホバー（surface-hover＋境界強調）、フォーカスリング（outline＋ring影）、
+  アクティブ縮小、空状態 `.empty-state`（破線枠）、ローディング `.skeleton`（シマー）、
+  ダイアログ/トースト/メニューの出現アニメーション、reduced-motion対応。
+- 参考指針：common-rules-document推奨のImpeccable / App Design Skills（WCAG・44pxタップ・
+  フォーカス可視）とModern Web Guidance（dialog `closedby="any"`、color-scheme宣言、
+  初回描画前テーマ解決）。ライトでは黒背景を混在させず、ダークでは白背景を残さない。
 - 角丸 8/12/16/24px、4pxグリッド、タップ44px以上、フォーカスリング常時可視、
   reduced-motion対応、システムフォント（Webフォント不使用で軽量化）。
 - アイコンはインラインSVG（stroke・currentColor）、使う分だけ同梱。

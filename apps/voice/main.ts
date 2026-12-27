@@ -362,11 +362,11 @@ function drawWave(): void {
   }
   // markers
   if (!recording) {
-    ctx.fillStyle = "#facc15";
+    ctx.fillStyle = styles.getPropertyValue("--marker").trim() || "#facc15";
     for (const m of edit.markers) ctx.fillRect(x(m.atSec) - dpr, 0, 2 * dpr, 14 * dpr);
   }
   // playhead / trim handles
-  ctx.fillStyle = "#ef4444";
+  ctx.fillStyle = styles.getPropertyValue("--record").trim() || "#ef4444";
   ctx.fillRect(x(recording ? viewDur : playhead) - dpr, 0, 2 * dpr, h);
   if (!recording && dur > 0) {
     ctx.fillStyle = fg;
@@ -376,6 +376,7 @@ function drawWave(): void {
   }
 }
 new ResizeObserver(() => drawWave()).observe(els.waveWrap);
+addEventListener("tp-themechange", () => drawWave());
 let dragMode: "seek" | "start" | "end" | null = null;
 function wavePos(e: PointerEvent): number {
   const rect = els.waveWrap.getBoundingClientRect();

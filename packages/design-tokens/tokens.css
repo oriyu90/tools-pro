@@ -1,51 +1,102 @@
 /* tools-pro design tokens — Tango pro style monochrome.
-   Semantic names are the fixed contract; values may change. */
+   Semantic names are the fixed contract; values may change.
+   Dark is the base; light applies via data-theme="light", or
+   data-theme="auto" + prefers-color-scheme. theme-init.js sets
+   data-theme before first paint to avoid a flash. */
 @layer tokens {
   :root {
     color-scheme: dark;
+    /* color */
     --bg: #050505;
-    --surface: #111111;
+    --surface: #101010;
     --surface-2: #171717;
-    --surface-3: #1f1f1f;
+    --surface-3: #202020;
+    --surface-hover: #262626;
     --border: #262626;
-    --border-strong: #3a3a3a;
+    --border-strong: #3d3d3d;
     --text: #f5f5f5;
-    --text-muted: #a3a3a3;
-    --text-faint: #737373;
+    --text-muted: #a8a8a8;
+    --text-faint: #7c7c7c;
     --accent: #f5f5f5;
+    --accent-hover: #d9d9d9;
     --on-accent: #050505;
     --danger: #f87171;
     --ok: #4ade80;
     --warn: #facc15;
+    --record: #ef4444;
+    --marker: #facc15;
     --focus: #ffffff;
+    --ring: rgb(255 255 255 / 0.22);
+    --backdrop: rgb(0 0 0 / 0.62);
+    --selection-bg: #f5f5f5;
+    --selection-fg: #050505;
+    /* layout widths (unified) */
+    --container: 1120px;        /* home / media */
+    --container-wide: 1440px;   /* editor shells */
+    --container-narrow: 760px;  /* about / licenses / offline */
+    --gutter: clamp(16px, 4vw, 32px);
+    --panel-w: 320px;
+    --inspector-w: 300px;
+    --header-h: 56px;
+    /* controls */
+    --tap: 44px;
+    --control-s: 36px;
+    --control-m: 44px;
+    --control-l: 52px;
+    --icon-s: 18px;
+    --icon-m: 20px;
+    --icon-l: 26px;
+    /* radius / space / type */
     --radius-s: 8px;
     --radius-m: 12px;
     --radius-l: 16px;
     --radius-xl: 24px;
+    --radius-pill: 999px;
     --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
-    --space-5: 24px; --space-6: 32px; --space-7: 48px;
+    --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
     --font: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
     --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --header-h: 56px;
-    --tap: 44px;
+    --text-xs: 12px; --text-s: 13px; --text-m: 15px; --text-l: 17px;
+    --title-s: 16px; --title-m: 20px; --title-l: clamp(34px, 6vw, 52px);
+    --leading: 1.55;
+    /* elevation / motion */
+    --shadow-s: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.28);
+    --shadow-m: 0 8px 32px rgb(0 0 0 / 0.45);
     --shadow: 0 16px 48px rgb(0 0 0 / 0.55);
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --dur-fast: 120ms;
+    --dur: 180ms;
   }
   @media (prefers-color-scheme: light) {
     :root[data-theme="auto"] {
       color-scheme: light;
-      --bg: #fafafa; --surface: #ffffff; --surface-2: #f4f4f5; --surface-3: #e9e9eb;
-      --border: #e2e2e5; --border-strong: #c9c9cf;
+      --bg: #fafafa; --surface: #ffffff; --surface-2: #f4f4f5; --surface-3: #ececee;
+      --surface-hover: #e2e2e5;
+      --border: #e3e3e6; --border-strong: #c6c6cc;
       --text: #0a0a0a; --text-muted: #525252; --text-faint: #8a8a8a;
-      --accent: #0a0a0a; --on-accent: #fafafa; --focus: #0a0a0a;
-      --shadow: 0 16px 48px rgb(0 0 0 / 0.14);
+      --accent: #0a0a0a; --accent-hover: #2e2e2e; --on-accent: #fafafa;
+      --danger: #dc2626; --ok: #16a34a; --warn: #ca8a04; --marker: #ca8a04;
+      --focus: #0a0a0a; --ring: rgb(0 0 0 / 0.18);
+      --backdrop: rgb(20 20 20 / 0.4);
+      --selection-bg: #0a0a0a; --selection-fg: #fafafa;
+      --shadow-s: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px rgb(0 0 0 / 0.07);
+      --shadow-m: 0 8px 32px rgb(0 0 0 / 0.12);
+      --shadow: 0 16px 48px rgb(0 0 0 / 0.16);
     }
   }
   :root[data-theme="light"] {
     color-scheme: light;
-    --bg: #fafafa; --surface: #ffffff; --surface-2: #f4f4f5; --surface-3: #e9e9eb;
-    --border: #e2e2e5; --border-strong: #c9c9cf;
+    --bg: #fafafa; --surface: #ffffff; --surface-2: #f4f4f5; --surface-3: #ececee;
+    --surface-hover: #e2e2e5;
+    --border: #e3e3e6; --border-strong: #c6c6cc;
     --text: #0a0a0a; --text-muted: #525252; --text-faint: #8a8a8a;
-    --accent: #0a0a0a; --on-accent: #fafafa; --focus: #0a0a0a;
-    --shadow: 0 16px 48px rgb(0 0 0 / 0.14);
+    --accent: #0a0a0a; --accent-hover: #2e2e2e; --on-accent: #fafafa;
+    --danger: #dc2626; --ok: #16a34a; --warn: #ca8a04; --marker: #ca8a04;
+    --focus: #0a0a0a; --ring: rgb(0 0 0 / 0.18);
+    --backdrop: rgb(20 20 20 / 0.4);
+    --selection-bg: #0a0a0a; --selection-fg: #fafafa;
+    --shadow-s: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px rgb(0 0 0 / 0.07);
+    --shadow-m: 0 8px 32px rgb(0 0 0 / 0.12);
+    --shadow: 0 16px 48px rgb(0 0 0 / 0.16);
   }
 }

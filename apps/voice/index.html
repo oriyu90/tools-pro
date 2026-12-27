@@ -7,6 +7,7 @@
 <meta name="description" content="ブラウザだけで録音・波形編集・マーカー・トリム。WAV/MP3/FLAC/M4A/Opus/WebM/AIFFへ書き出し。完全無料・広告なし・完全ローカル処理。">
 <meta name="theme-color" content="#050505">
 <meta name="color-scheme" content="dark light">
+<script src="/theme-init.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -38,7 +39,7 @@
       <select id="mic-select" class="input"><option value="">既定のマイク</option></select>
     </div>
     <div id="rec-list" class="rec-list" role="listbox" aria-label="保存済み録音"></div>
-    <p class="muted empty-note" id="list-empty">まだ録音がありません。下の録音ボタンから始められます。音声ファイルを開いて編集もできます。</p>
+    <p class="empty-state" id="list-empty">まだ録音がありません。下の録音ボタンから始められます。音声ファイルを開いて編集もできます。</p>
   </aside>
 
   <section class="panel stage" aria-label="録音・再生">
@@ -116,7 +117,7 @@
 </main>
 <div class="statusbar" id="statusbar"><span id="save-state">準備完了</span><span class="faint">・</span><span id="cap-state"></span></div>
 
-<dialog class="tp-dialog" id="export-dialog" aria-labelledby="export-title">
+<dialog class="tp-dialog" closedby="any" id="export-dialog" aria-labelledby="export-title">
   <div class="dialog-body">
     <h2 id="export-title">書き出し</h2>
     <p class="muted">形式を選んでください。エンコーダは初回だけダウンロードされ、以後はオフラインでも使えます。</p>
@@ -155,7 +156,7 @@
   </div>
 </dialog>
 
-<dialog class="tp-dialog" id="open-dialog" aria-labelledby="open-title">
+<dialog class="tp-dialog" closedby="any" id="open-dialog" aria-labelledby="open-title">
   <div class="dialog-body">
     <h2 id="open-title">音声を開く</h2>
     <div class="open-grid">
@@ -167,7 +168,7 @@
       <section>
         <h3>tools-proストレージ</h3>
         <div id="open-media-list" class="rec-list"></div>
-        <p class="muted" id="open-media-empty">保存済みの音声がありません。</p>
+        <p class="empty-state" id="open-media-empty">保存済みの音声がありません。</p>
       </section>
     </div>
     <div class="dialog-actions"><button class="btn" id="open-close">閉じる</button></div>

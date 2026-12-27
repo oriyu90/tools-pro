@@ -39,11 +39,42 @@ export function isStandalone(): boolean {
   return matchMedia("(display-mode: standalone)").matches ||
     (navigator as unknown as { standalone?: boolean }).standalone === true;
 }
-export function applyTheme(): void {
+export type Theme = "auto" | "light" | "dark";
+
+export function getTheme(): Theme {
   const saved = localStorage.getItem("tp-theme");
-  document.documentElement.dataset.theme = saved === "light" || saved === "dark" ? saved : "auto";
+  return saved === "light" || saved === "dark" ? saved : "auto";
 }
-export function setTheme(t: "auto" | "light" | "dark"): void {
-  localStorage.setItem("tp-theme", t);
+
+/** Resolved appearance after applying the system preference for "auto". */
+export function resolvedTheme(t: Theme = getTheme()): "light" | "dark" {
+  if (t !== "auto") return t;
+  return matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
+
+function paintTheme(t: Theme): void {
   document.documentElement.dataset.theme = t;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", resolvedTheme(t) === "light" ? "#fafafa" : "#050505");
+}
+
+export function applyTheme(): void {
+  paintTheme(getTheme());
+  // Follow OS changes while in auto; notify listeners (e.g. canvas redraws).
+  matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
+    if (getTheme() === "auto") {
+      paintTheme("auto");
+      dispatchEvent(new CustomEvent("tp-themechange"));
+    }
+  });
+}
+
+export function setTheme(t: Theme): void {
+  localStorage.setItem("tp-theme", t);
+  // Animate the switch, but never the initial paint.
+  const root = document.documentElement;
+  root.classList.add("theme-anim");
+  paintTheme(t);
+  dispatchEvent(new CustomEvent("tp-themechange"));
+  setTimeout(() => root.classList.remove("theme-anim"), 260);
 }

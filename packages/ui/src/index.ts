@@ -40,6 +40,7 @@ export function confirmDialog(opts: {
 }): Promise<boolean> {
   return new Promise((resolve) => {
     const d = el("dialog", "tp-dialog");
+    d.setAttribute("closedby", "any");
     const body = el("div", "dialog-body");
     body.append(el("h2", undefined, opts.title));
     const p = el("p", "muted", opts.body);
@@ -55,6 +56,7 @@ export function confirmDialog(opts: {
     cancel.addEventListener("click", () => done(false));
     ok.addEventListener("click", () => done(true));
     d.addEventListener("cancel", () => done(false));
+    d.addEventListener("close", () => { d.remove(); resolve(false); });
     d.showModal();
     ok.focus();
   });

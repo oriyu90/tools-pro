@@ -3,6 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>オフライン — tools-pro</title>
 <meta name="theme-color" content="#050505"><meta name="color-scheme" content="dark light">
+<script src="/theme-init.js"></script>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../page.css"></head>
 <body>
@@ -12,5 +13,5 @@
 <p>このページはまだ端末に保存されていないため、オフラインでは開けません。保存済みのアプリやメディアはそのまま使えます。</p>
 <p><a class="btn primary" href="/">ホームへ</a> <a class="btn" href="/voice/">ボイスレコーダー</a> <a class="btn" href="/media/">メディアフォルダ</a></p>
 </main>
-<script type="module">import { initShell } from "../shared.ts"; initShell({});</script>
+<script type="module" src="./main.ts"></script>
 </body></html>
