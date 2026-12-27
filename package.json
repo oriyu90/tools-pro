@@ -1,0 +1,31 @@
+{
+  "dependencies": {
+    "@mediabunny/aac-encoder": "1.66.8",
+    "@mediabunny/flac-encoder": "1.66.8",
+    "@mediabunny/mp3-encoder": "1.66.8",
+    "mediabunny": "1.66.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "tools-pro",
+  "packageManager": "pnpm@10.34.10",
+  "private": true,
+  "scripts": {
+    "budget": "node scripts/budget.mjs",
+    "build": "node scripts/gen.mjs && vite build && node scripts/postbuild.mjs",
+    "check": "pnpm typecheck && pnpm test && pnpm build && pnpm budget",
+    "dev": "node scripts/gen.mjs && vite",
+    "gen": "node scripts/gen.mjs",
+    "preview": "vite preview",
+    "test": "node --test tests/audio.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

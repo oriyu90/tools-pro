@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://tools-pro-rizi.pages.dev/sitemap.xml

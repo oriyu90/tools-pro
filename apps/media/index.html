@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>メディアフォルダ — tools-pro</title>
+<meta name="description" content="tools-proストレージに保存された素材・録音・プロジェクトを管理します。">
+<meta name="theme-color" content="#050505">
+<meta name="color-scheme" content="dark light">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="./media.css">
+</head>
+<body>
+<header class="tp-header">
+  <a class="tp-logo" href="/">tools-pro<small>メディアフォルダ</small></a>
+  <div class="spacer"></div>
+  <button class="btn small" id="import-btn">取り込む</button>
+  <button class="btn small" id="backup-btn">全体バックアップ</button>
+</header>
+<main class="media-main">
+  <div class="media-head">
+    <h1>メディアフォルダ</h1>
+    <p class="muted">tools-proの全アプリで共有される保存場所です。この端末のブラウザ内にだけ保存され、サーバーへは送信されません。</p>
+    <div class="usage-card card">
+      <div class="usage-row"><span>使用量</span><strong class="mono" id="usage-text">—</strong></div>
+      <div class="usage-track"><div class="usage-bar" id="usage-bar"></div></div>
+      <p class="muted" id="persist-text" style="font-size:13px"></p>
+    </div>
+  </div>
+  <div class="toolbar">
+    <div class="seg" id="filter-seg" role="group" aria-label="絞り込み">
+      <button data-filter="all" aria-pressed="true">すべて</button>
+      <button data-filter="audio" aria-pressed="false">音声</button>
+      <button data-filter="image" aria-pressed="false">画像</button>
+      <button data-filter="video" aria-pressed="false">動画</button>
+      <button data-filter="document" aria-pressed="false">文書</button>
+      <button data-filter="favorite" aria-pressed="false">お気に入り</button>
+      <button data-filter="trash" aria-pressed="false">ゴミ箱</button>
+    </div>
+    <input id="search" class="input" type="search" placeholder="名前で検索" aria-label="名前で検索">
+  </div>
+  <div id="asset-grid" class="asset-grid"></div>
+  <p class="muted" id="empty-note" hidden>ここにはまだ何もありません。録音したり、ファイルを取り込んだりすると表示されます。</p>
+  <h2 class="section-title">プロジェクト</h2>
+  <div id="project-list" class="project-list"></div>
+  <p class="muted" id="project-empty" hidden>プロジェクトはまだありません。</p>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+// Inline SVG icons (stroke, currentColor). Only what is used ships.
+const p: Record<string, string> = {
+  mic: '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
+  camera: '<path d="M4 8h2.5l1.8-2.5h7.4L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  convert: '<path d="M4 7h13M13.5 3.5 17 7l-3.5 3.5M20 17H7M10.5 13.5 7 17l3.5 3.5"/>',
+  doc: '<path d="M6 2.5h8L19 7.5v14H6Z"/><path d="M13.5 2.5v5.5H19M9 12h6M9 15.5h6"/>',
+  photo: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.8"/><path d="m4 17 5-4.5 3.5 3L16 12l4 4"/>',
+  sheet: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17M15.5 3.5v17"/>',
+  pen: '<path d="m14.5 4.5 5 5L8 21H3v-5Z"/><path d="m12.5 6.5 5 5"/>',
+  video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10.5 5-3v9l-5-3"/>',
+  deck: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v3M8.5 21h7M7 12.5 10.5 9l2.5 2.5L17 8"/>',
+  cad: '<path d="M4 20 20 4M4 20h7M4 20v-7M20 4h-7M20 4v7"/><circle cx="12" cy="12" r="3"/>',
+  cube: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',
+  chip: '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 7V3.5M14 7V3.5M10 20.5V17M14 20.5V17M7 10H3.5M7 14H3.5M20.5 10H17M20.5 14H17"/>',
+  home: '<path d="m4 11 8-7 8 7M6 9.5V20h12V9.5"/>',
+  folder: '<path d="M3 6a1 1 0 0 1 1-1h5l2 2.5h9a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  settings: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
+  play: '<path d="M7 4.5v15l13-7.5Z" fill="currentColor" stroke="none"/>',
+  pause: '<rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>',
+  download: '<path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4 19.5h16"/>',
+  upload: '<path d="M12 15.5v-11M7.5 8.5 12 4l4.5 4.5M4 19.5h16"/>',
+  trash: '<path d="M4 6.5h16M9.5 6V3.8h5V6M6.5 6.5l1 13.5h9l1-13.5M10 10.5v6M14 10.5v6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="m6 6 12 12M18 6 6 18"/>',
+  check: '<path d="m4.5 12.5 5 5 10-11"/>',
+  flag: '<path d="M5.5 21V4M5.5 4.5h12l-2.5 3.5 2.5 3.5h-12"/>',
+  scissors: '<circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="M8 8 20 19M8 16 20 5"/>',
+  share: '<path d="M12 15V3.5M8 7l4-3.5L16 7M5 12v7.5h14V12"/>',
+  back: '<path d="M14.5 5 8 12l6.5 7"/>',
+  star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  shield: '<path d="M12 3 5 5.5v5c0 4.8 3 8.4 7 10 4-1.6 7-5.2 7-10v-5Z"/><path d="m9 11.8 2.2 2.2L15.5 9.5"/>',
+  waveform: '<path d="M3.5 12h2M8 8v8M11.5 5v14M15 9v6M18.5 7v10M21 12h-.5"/>',
+};
+export function icon(name: string, size = 24): string {
+  const body = p[name] ?? p.folder!;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}

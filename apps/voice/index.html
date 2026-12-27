@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ボイスレコーダー — tools-pro</title>
+<meta name="description" content="ブラウザだけで録音・波形編集・マーカー・トリム。WAV/MP3/FLAC/M4A/Opus/WebM/AIFFへ書き出し。完全無料・広告なし・完全ローカル処理。">
+<meta name="theme-color" content="#050505">
+<meta name="color-scheme" content="dark light">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="canonical" href="https://tools-pro-rizi.pages.dev/voice/">
+<link rel="stylesheet" href="./voice.css">
+</head>
+<body>
+<header class="tp-header">
+  <a class="tp-logo" href="/">tools-pro<small>ボイスレコーダー</small></a>
+  <div class="spacer"></div>
+  <button class="btn small ghost" id="import-btn">開く</button>
+  <a class="btn small ghost" href="/media/">メディア</a>
+  <button class="btn small primary" id="export-open" disabled>書き出し</button>
+</header>
+<main class="voice-layout">
+  <aside class="panel list-panel" aria-label="録音一覧">
+    <div class="panel-head">
+      <h2>録音一覧</h2>
+      <span class="chip" id="storage-chip">tools-proストレージ</span>
+    </div>
+    <div class="seg preset-seg" id="preset-seg" role="group" aria-label="用途プリセット">
+      <button data-preset="meeting" aria-pressed="true">会議</button>
+      <button data-preset="memo" aria-pressed="false">ボイスメモ</button>
+      <button data-preset="music" aria-pressed="false">音楽・原音</button>
+    </div>
+    <p class="muted preset-note" id="preset-note"></p>
+    <div class="field">
+      <label for="mic-select">マイク</label>
+      <select id="mic-select" class="input"><option value="">既定のマイク</option></select>
+    </div>
+    <div id="rec-list" class="rec-list" role="listbox" aria-label="保存済み録音"></div>
+    <p class="muted empty-note" id="list-empty">まだ録音がありません。下の録音ボタンから始められます。音声ファイルを開いて編集もできます。</p>
+  </aside>
+
+  <section class="panel stage" aria-label="録音・再生">
+    <div class="stage-head">
+      <input id="title-input" class="title-input" value="新しい録音" aria-label="録音のタイトル" maxlength="80">
+      <span class="chip mono" id="time-chip">0:00.0</span>
+    </div>
+    <div class="wave-wrap" id="wave-wrap">
+      <canvas id="wave" aria-label="波形。タップで再生位置を移動、両端のハンドルでトリム範囲を変更"></canvas>
+      <div class="wave-empty" id="wave-empty">録音すると波形が表示されます</div>
+    </div>
+    <div class="level-row" aria-hidden="true">
+      <span class="muted">レベル</span>
+      <div class="level-track"><div class="level-bar" id="level-bar"></div></div>
+      <span class="mono muted" id="level-db">-∞ dB</span>
+    </div>
+    <div class="transport">
+      <button class="icon-btn" id="to-start" aria-label="先頭へ" disabled></button>
+      <button class="record-btn" id="record-btn" aria-label="録音開始"><span class="record-dot"></span></button>
+      <button class="icon-btn" id="pause-btn" aria-label="一時停止" disabled></button>
+      <button class="icon-btn" id="play-btn" aria-label="再生" disabled></button>
+      <button class="icon-btn" id="marker-btn" aria-label="マーカー追加" disabled></button>
+    </div>
+    <p class="muted transport-note" id="transport-note">録音中は画面を閉じないでください。録音は自動でtools-proストレージへ保存されます。</p>
+    <div class="edit-grid">
+      <div class="field">
+        <label for="trim-start">トリム開始 <span class="mono" id="trim-start-label">0:00.0</span></label>
+        <input type="range" id="trim-start" min="0" max="0" step="0.05" value="0" disabled>
+      </div>
+      <div class="field">
+        <label for="trim-end">トリム終了 <span class="mono" id="trim-end-label">0:00.0</span></label>
+        <input type="range" id="trim-end" min="0" max="0" step="0.05" value="0" disabled>
+      </div>
+      <div class="field">
+        <label for="speed-select">再生速度</label>
+        <select id="speed-select" class="input">
+          <option value="0.5">0.5×</option><option value="0.75">0.75×</option>
+          <option value="1" selected>1×</option><option value="1.25">1.25×</option>
+          <option value="1.5">1.5×</option><option value="2">2×</option>
+        </select>
+      </div>
+      <label class="check-row"><input type="checkbox" id="loop-check"> 区間ループ</label>
+    </div>
+    <div class="markers-head">
+      <h3>マーカー</h3>
+      <button class="btn small" id="marker-add2" disabled>現在位置に追加</button>
+    </div>
+    <ul class="marker-list" id="marker-list"></ul>
+    <p class="muted" id="marker-empty">マーカーは書き出し時にWAVへ埋め込み、他形式では .cue ファイルで一緒に出力できます。</p>
+  </section>
+
+  <aside class="panel detail-panel" aria-label="詳細">
+    <div class="panel-head"><h2>詳細</h2></div>
+    <dl class="detail-list" id="detail-list"></dl>
+    <div class="field">
+      <label for="fade-in">フェードイン（秒）</label>
+      <input class="input" id="fade-in" type="number" min="0" max="10" step="0.1" value="0">
+    </div>
+    <div class="field">
+      <label for="fade-out">フェードアウト（秒）</label>
+      <input class="input" id="fade-out" type="number" min="0" max="10" step="0.1" value="0">
+    </div>
+    <div class="field">
+      <label for="gain">音量調整（dB）</label>
+      <input class="input" id="gain" type="number" min="-24" max="24" step="1" value="0">
+    </div>
+    <label class="check-row"><input type="checkbox" id="normalize-check"> ノーマライズ（最大音量に合わせる）</label>
+    <div class="detail-actions">
+      <button class="btn" id="duplicate-btn" disabled>複製</button>
+      <button class="btn" id="favorite-btn" disabled>お気に入り</button>
+      <button class="btn danger" id="delete-btn" disabled>ゴミ箱へ</button>
+    </div>
+    <p class="muted" style="font-size:13px">編集は非破壊です。元の録音は書き換えず、トリム・マーカー・音量は書き出し時にだけ適用されます。</p>
+  </aside>
+</main>
+<div class="statusbar" id="statusbar"><span id="save-state">準備完了</span><span class="faint">・</span><span id="cap-state"></span></div>
+
+<dialog class="tp-dialog" id="export-dialog" aria-labelledby="export-title">
+  <div class="dialog-body">
+    <h2 id="export-title">書き出し</h2>
+    <p class="muted">形式を選んでください。エンコーダは初回だけダウンロードされ、以後はオフラインでも使えます。</p>
+    <div class="field">
+      <label for="format-select">形式</label>
+      <select id="format-select" class="input"></select>
+      <span class="muted" id="format-note" style="font-size:13px"></span>
+    </div>
+    <div class="field" id="bitrate-field">
+      <label for="bitrate-select">ビットレート</label>
+      <select id="bitrate-select" class="input">
+        <option value="64">64 kbps（声・小さめ）</option>
+        <option value="96">96 kbps</option>
+        <option value="128" selected>128 kbps（標準）</option>
+        <option value="192">192 kbps</option>
+        <option value="256">256 kbps</option>
+        <option value="320">320 kbps（最高）</option>
+      </select>
+    </div>
+    <div class="field" id="wavbits-field" hidden>
+      <label for="wavbits-select">WAVビット深度</label>
+      <select id="wavbits-select" class="input">
+        <option value="16" selected>16bit（標準）</option>
+        <option value="24">24bit</option>
+        <option value="32">32bit Float</option>
+      </select>
+    </div>
+    <label class="check-row"><input type="checkbox" id="cue-check" checked> マーカーの .cue ファイルも出す</label>
+    <p class="muted mono" id="export-estimate" style="font-size:13px"></p>
+    <progress id="export-progress" max="1" value="0" hidden style="width:100%"></progress>
+    <div class="dialog-actions">
+      <button class="btn" id="export-cancel">閉じる</button>
+      <button class="btn" id="export-save-media">ストレージへ保存</button>
+      <button class="btn primary" id="export-download">この端末へ保存</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="tp-dialog" id="open-dialog" aria-labelledby="open-title">
+  <div class="dialog-body">
+    <h2 id="open-title">音声を開く</h2>
+    <div class="open-grid">
+      <section>
+        <h3>この端末</h3>
+        <p class="muted" style="font-size:13.5px">ファイルを選ぶか、画面へドロップ・貼り付けしてください。取り込むとtools-proストレージへ複製されます。</p>
+        <button class="btn primary" id="open-device">ファイルを選ぶ</button>
+      </section>
+      <section>
+        <h3>tools-proストレージ</h3>
+        <div id="open-media-list" class="rec-list"></div>
+        <p class="muted" id="open-media-empty">保存済みの音声がありません。</p>
+      </section>
+    </div>
+    <div class="dialog-actions"><button class="btn" id="open-close">閉じる</button></div>
+  </div>
+</dialog>
+
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

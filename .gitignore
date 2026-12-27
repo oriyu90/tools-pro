@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.wrangler/
+*.log
+.DS_Store
+apps/public/_headers
+apps/public/_redirects
+apps/public/sitemap.xml
+apps/public/manifest.webmanifest
+apps/public/catalog-public.json

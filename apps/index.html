@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>tools-pro — 完全無料・広告なしのWebツール集</title>
+<meta name="description" content="tools-proはstudio-riziの完全無料Webツール集。録音・変換・編集など、ファイルは端末から出ずにブラウザだけで完結します。">
+<meta name="theme-color" content="#050505">
+<meta name="color-scheme" content="dark light">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:title" content="tools-pro">
+<meta property="og:description" content="完全無料・広告なし。ファイルは端末から出ません。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tools-pro-rizi.pages.dev/">
+<meta property="og:image" content="https://tools-pro-rizi.pages.dev/icons/icon-512.png">
+<link rel="canonical" href="https://tools-pro-rizi.pages.dev/">
+<link rel="stylesheet" href="./home.css">
+</head>
+<body>
+<header class="tp-header">
+  <a class="tp-logo" href="/">tools-pro<small>studio-rizi</small></a>
+  <div class="spacer"></div>
+  <a class="btn small ghost" href="/media/">メディアフォルダ</a>
+  <button class="btn small" id="install-btn" hidden>アプリとして追加</button>
+</header>
+<main class="home">
+  <section class="hero">
+    <h1>tools-pro</h1>
+    <p class="tagline">完全無料・広告なし。<br>ファイルは端末から出ません。</p>
+    <div class="hero-chips">
+      <span class="chip">課金なし</span><span class="chip">広告なし</span>
+      <span class="chip">完全ローカル処理</span><span class="chip">オフライン対応</span>
+    </div>
+    <div class="search-wrap">
+      <input id="search" class="input search" type="search" placeholder="アプリ・作業を検索（例：録音、PDF結合、mp3）" aria-label="アプリを検索" autocomplete="off">
+    </div>
+    <p class="drop-hint muted">ファイルをここにドロップしても開けます</p>
+  </section>
+  <div id="notice"></div>
+  <section id="continue-section" hidden>
+    <h2 class="section-title">続きから</h2>
+    <div id="continue-list" class="continue-list"></div>
+  </section>
+  <section id="recent-section" hidden>
+    <h2 class="section-title">最近使ったアプリ</h2>
+    <div id="recent-list" class="mini-row"></div>
+  </section>
+  <div id="catalog"></div>
+  <p id="no-result" class="muted" hidden>見つかりませんでした。別の言葉で検索してみてください。</p>
+  <footer class="home-footer">
+    <p class="muted">tools-pro は <a href="https://studio-rizi.pages.dev/">studio-rizi</a> の完全無料プロダクトです。処理はすべてこの端末のブラウザ内で行われ、ファイルがサーバーへ送信されることはありません。</p>
+    <p><a href="/about/">tools-proについて</a> ・ <a href="/media/">メディアフォルダ</a> ・ <a href="/licenses/">ライセンス</a></p>
+    <p class="faint" id="storage-line"></p>
+  </footer>
+</main>
+<script type="module" src="./home.ts"></script>
+</body>
+</html>
