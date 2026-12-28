@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ボイスレコーダー — tools-pro</title>
-<meta name="description" content="ブラウザだけで録音・波形編集・マーカー・トリム。WAV/MP3/FLAC/M4A/Opus/WebM/AIFFへ書き出し。完全無料・広告なし・完全ローカル処理。">
+<meta name="description" content="ブラウザだけで録音・波形編集・マーカー・トリム。WAV/MP3/FLAC/M4A/Opus/WebM/AIFFで保存・ダウンロード。完全無料・広告なし・完全ローカル処理。">
 <meta name="theme-color" content="#050505">
 <meta name="color-scheme" content="dark light">
 <script src="/theme-init.js"></script>
@@ -20,13 +20,14 @@
   <div class="spacer"></div>
   <button class="btn small ghost" id="import-btn">開く</button>
   <a class="btn small ghost" href="/media/">メディア</a>
-  <button class="btn small primary" id="export-open" disabled>書き出し</button>
+  <button class="btn small" id="save-btn" disabled>保存済み</button>
+  <button class="btn small primary" id="export-open" disabled>ダウンロード</button>
 </header>
 <main class="voice-layout">
-  <aside class="panel list-panel" aria-label="録音一覧">
-    <div class="panel-head">
-      <h2>録音一覧</h2>
-      <span class="chip" id="storage-chip">tools-proストレージ</span>
+  <section class="panel stage" aria-label="録音・再生">
+    <div class="stage-head">
+      <input id="title-input" class="title-input" value="新しい録音" aria-label="録音のタイトル" maxlength="80">
+      <span class="chip mono" id="time-chip">0:00.0</span>
     </div>
     <div class="seg preset-seg" id="preset-seg" role="group" aria-label="用途プリセット">
       <button data-preset="meeting" aria-pressed="true">会議</button>
@@ -38,19 +39,13 @@
       <label for="mic-select">マイク</label>
       <select id="mic-select" class="input"><option value="">既定のマイク</option></select>
     </div>
-    <div id="rec-list" class="rec-list" role="listbox" aria-label="保存済み録音"></div>
-    <p class="empty-state" id="list-empty">まだ録音がありません。下の録音ボタンから始められます。音声ファイルを開いて編集もできます。</p>
-  </aside>
-
-  <section class="panel stage" aria-label="録音・再生">
-    <div class="stage-head">
-      <input id="title-input" class="title-input" value="新しい録音" aria-label="録音のタイトル" maxlength="80">
-      <span class="chip mono" id="time-chip">0:00.0</span>
-    </div>
     <div class="wave-wrap" id="wave-wrap">
-      <canvas id="wave" aria-label="波形。タップで再生位置を移動、両端のハンドルでトリム範囲を変更"></canvas>
+      <canvas id="wave" aria-label="波形。タップで再生位置を移動、「開始」「終了」ハンドルをドラッグで使う範囲を変更"></canvas>
+      <button type="button" class="trim-handle" id="trim-handle-start" aria-label="開始位置をドラッグで変更" hidden>開始</button>
+      <button type="button" class="trim-handle" id="trim-handle-end" aria-label="終了位置をドラッグで変更" hidden>終了</button>
       <div class="wave-empty" id="wave-empty">録音すると波形が表示されます</div>
     </div>
+    <p class="muted wave-hint" id="wave-hint">波形をタップで再生位置を移動。「開始」「終了」をドラッグすると使う範囲（トリム）を変えられます。灰色の部分は保存・ダウンロードに含まれません。</p>
     <div class="level-row" aria-hidden="true">
       <span class="muted">レベル</span>
       <div class="level-track"><div class="level-bar" id="level-bar"></div></div>
@@ -63,16 +58,42 @@
       <button class="icon-btn" id="play-btn" aria-label="再生" disabled></button>
       <button class="icon-btn" id="marker-btn" aria-label="マーカー追加" disabled></button>
     </div>
-    <p class="muted transport-note" id="transport-note">録音中は画面を閉じないでください。録音は自動でtools-proストレージへ保存されます。</p>
+    <p class="muted transport-note" id="transport-note">録音が終わったらトリムして、「保存」ボタンを押すとtools-proストレージに保存されます。</p>
+    <section class="trim-panel" aria-labelledby="trim-title">
+      <div class="trim-head">
+        <h3 id="trim-title">トリム（使う範囲）</h3>
+        <span class="chip mono" id="trim-summary">—</span>
+      </div>
+      <p class="muted trim-note">開始〜終了の間だけが再生・保存・ダウンロードの対象になります。元の録音は消えないので、何度でもやり直せます。</p>
+      <div class="trim-fields">
+        <div class="field">
+          <label for="trim-start">開始</label>
+          <div class="trim-input-row">
+            <input type="range" id="trim-start" min="0" max="0" step="0.05" value="0" disabled aria-label="トリム開始位置">
+            <input class="input trim-time" id="trim-start-time" value="0:00.0" disabled aria-label="トリム開始時刻（分:秒）" inputmode="decimal">
+          </div>
+        </div>
+        <div class="field">
+          <label for="trim-end">終了</label>
+          <div class="trim-input-row">
+            <input type="range" id="trim-end" min="0" max="0" step="0.05" value="0" disabled aria-label="トリム終了位置">
+            <input class="input trim-time" id="trim-end-time" value="0:00.0" disabled aria-label="トリム終了時刻（分:秒）" inputmode="decimal">
+          </div>
+        </div>
+      </div>
+      <div class="trim-actions">
+        <button class="btn small" id="trim-set-start" disabled>再生位置を開始に</button>
+        <button class="btn small" id="trim-set-end" disabled>再生位置を終了に</button>
+        <button class="btn small" id="trim-preview" disabled>▶ この範囲を再生</button>
+        <button class="btn small ghost" id="trim-reset" disabled>トリムをリセット</button>
+        <button class="btn small primary" id="trim-save-btn" disabled>保存済み</button>
+      </div>
+    </section>
+    <div class="save-bar" id="save-bar" hidden>
+      <p id="save-bar-text">トリムできました。よければ保存してください。</p>
+      <button class="btn primary save-bar-btn" id="save-bar-btn">保存</button>
+    </div>
     <div class="edit-grid">
-      <div class="field">
-        <label for="trim-start">トリム開始 <span class="mono" id="trim-start-label">0:00.0</span></label>
-        <input type="range" id="trim-start" min="0" max="0" step="0.05" value="0" disabled>
-      </div>
-      <div class="field">
-        <label for="trim-end">トリム終了 <span class="mono" id="trim-end-label">0:00.0</span></label>
-        <input type="range" id="trim-end" min="0" max="0" step="0.05" value="0" disabled>
-      </div>
       <div class="field">
         <label for="speed-select">再生速度</label>
         <select id="speed-select" class="input">
@@ -88,7 +109,26 @@
       <button class="btn small" id="marker-add2" disabled>現在位置に追加</button>
     </div>
     <ul class="marker-list" id="marker-list"></ul>
-    <p class="muted" id="marker-empty">マーカーは書き出し時にWAVへ埋め込み、他形式では .cue ファイルで一緒に出力できます。</p>
+    <p class="muted" id="marker-empty">マーカーはダウンロード時にWAVへ埋め込み、他形式では .cue ファイルで一緒に出力できます。</p>
+  </section>
+
+  <section class="panel list-panel" aria-label="録った音源一覧">
+    <div class="panel-head">
+      <h2>録った音源一覧</h2>
+      <span class="chip" id="storage-chip">tools-proストレージ</span>
+    </div>
+    <p class="muted list-hint">チェックで選んで「ダウンロード」を押すか、音源を右クリック／長押しするとダウンロードできます。</p>
+    <div class="list-actions">
+      <label class="check-row list-select-all"><input type="checkbox" id="list-select-all"> すべて選択</label>
+      <select id="list-dl-format" class="input list-dl-format" aria-label="ダウンロード形式">
+        <option value="wav" selected>WAV</option>
+        <option value="mp3">MP3</option>
+        <option value="flac">FLAC</option>
+      </select>
+      <button class="btn primary" id="list-download-btn" disabled>ダウンロード</button>
+    </div>
+    <div id="rec-list" class="rec-list" role="listbox" aria-label="保存済み録音"></div>
+    <p class="empty-state" id="list-empty">まだ保存した音源がありません。録音してトリムしたら「保存」ボタンを押してください。</p>
   </section>
 
   <aside class="panel detail-panel" aria-label="詳細">
@@ -112,15 +152,15 @@
       <button class="btn" id="favorite-btn" disabled>お気に入り</button>
       <button class="btn danger" id="delete-btn" disabled>ゴミ箱へ</button>
     </div>
-    <p class="muted" style="font-size:13px">編集は非破壊です。元の録音は書き換えず、トリム・マーカー・音量は書き出し時にだけ適用されます。</p>
+    <p class="muted" style="font-size:13px">編集は非破壊です。元の録音は書き換えず、トリム・マーカー・音量は保存・ダウンロード時にだけ適用されます。</p>
   </aside>
 </main>
 <div class="statusbar" id="statusbar"><span id="save-state">準備完了</span><span class="faint">・</span><span id="cap-state"></span></div>
 
 <dialog class="tp-dialog" closedby="any" id="export-dialog" aria-labelledby="export-title">
   <div class="dialog-body">
-    <h2 id="export-title">書き出し</h2>
-    <p class="muted">形式を選んでください。エンコーダは初回だけダウンロードされ、以後はオフラインでも使えます。</p>
+    <h2 id="export-title">ダウンロード</h2>
+    <p class="muted">形式を選んで、この端末へダウンロードするか、tools-proストレージへ保存してください。</p>
     <div class="field">
       <label for="format-select">形式</label>
       <select id="format-select" class="input"></select>
@@ -150,8 +190,8 @@
     <progress id="export-progress" max="1" value="0" hidden style="width:100%"></progress>
     <div class="dialog-actions">
       <button class="btn" id="export-cancel">閉じる</button>
-      <button class="btn" id="export-save-media">ストレージへ保存</button>
-      <button class="btn primary" id="export-download">この端末へ保存</button>
+      <button class="btn" id="export-save-media">tools-proストレージへ保存</button>
+      <button class="btn primary" id="export-download">この端末へダウンロード</button>
     </div>
   </div>
 </dialog>

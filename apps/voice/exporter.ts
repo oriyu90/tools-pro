@@ -67,6 +67,6 @@ export async function encodeWithMediabunny(
     opts.onProgress?.((start + n) / frames);
   }
   await output.finalize();
-  if (!target.buffer) throw new Error("書き出しに失敗しました");
+  if (!target.buffer) throw new Error("ダウンロードに失敗しました");
   return new Blob([target.buffer], { type: FORMAT_INFO[format].mime });
 }

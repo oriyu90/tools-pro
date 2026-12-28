@@ -53,7 +53,16 @@ const els = {
   play: $<HTMLButtonElement>("play-btn"), toStart: $<HTMLButtonElement>("to-start"),
   markerBtn: $<HTMLButtonElement>("marker-btn"), markerAdd2: $<HTMLButtonElement>("marker-add2"),
   trimStart: $<HTMLInputElement>("trim-start"), trimEnd: $<HTMLInputElement>("trim-end"),
-  trimStartLabel: $("trim-start-label"), trimEndLabel: $("trim-end-label"),
+  trimStartTime: $<HTMLInputElement>("trim-start-time"), trimEndTime: $<HTMLInputElement>("trim-end-time"),
+  trimSummary: $("trim-summary"), trimHandleStart: $<HTMLButtonElement>("trim-handle-start"),
+  trimHandleEnd: $<HTMLButtonElement>("trim-handle-end"),
+  trimSetStart: $<HTMLButtonElement>("trim-set-start"), trimSetEnd: $<HTMLButtonElement>("trim-set-end"),
+  trimPreview: $<HTMLButtonElement>("trim-preview"), trimReset: $<HTMLButtonElement>("trim-reset"),
+  saveBtn: $<HTMLButtonElement>("save-btn"), trimSaveBtn: $<HTMLButtonElement>("trim-save-btn"),
+  saveBar: $("save-bar"), saveBarText: $("save-bar-text"), saveBarBtn: $<HTMLButtonElement>("save-bar-btn"),
+  listDownload: $<HTMLButtonElement>("list-download-btn"),
+  listDlFormat: $<HTMLSelectElement>("list-dl-format"),
+  listSelectAll: $<HTMLInputElement>("list-select-all"),
   speed: $<HTMLSelectElement>("speed-select"), loop: $<HTMLInputElement>("loop-check"),
   markerList: $("marker-list"), markerEmpty: $("marker-empty"),
   detail: $("detail-list"), fadeIn: $<HTMLInputElement>("fade-in"),
@@ -81,14 +90,46 @@ function freshEdit(): EditState {
 }
 function duration(): number { return info.frames / info.sampleRate; }
 function setSaveState(s: string): void { els.saveState.textContent = s; }
+let dirty = false;
+let pendingSave = false; // recorded but not yet saved to tools-pro storage by the save button
+const selectedIds = new Set<string>();
+let saving = false;
+function updateSaveUi(): void {
+  const canSave = !!current && !!project && !recording;
+  for (const b of [els.saveBtn, els.trimSaveBtn, els.saveBarBtn]) {
+    b.disabled = !canSave || !dirty || saving;
+    b.textContent = saving ? "保存中…" : dirty ? "保存" : "保存済み";
+    if (b !== els.saveBarBtn) b.classList.toggle("primary", dirty && canSave);
+  }
+  els.saveBar.hidden = !(canSave && dirty);
+  els.saveBarText.textContent = pendingSave
+    ? "録音が終わりました。トリムして、よければ「保存」を押してください。保存するとtools-proストレージに入ります。"
+    : "変更があります。「保存」を押すとtools-proストレージに保存されます。";
+}
+function markSaved(): void {
+  dirty = false;
+  const t = new Date();
+  const hh = String(t.getHours()).padStart(2, "0");
+  const mm = String(t.getMinutes()).padStart(2, "0");
+  setSaveState(`保存済み ${hh}:${mm}（tools-proストレージ）`);
+  updateSaveUi();
+}
 function fmtTime(sec: number): string {
   const m = Math.floor(sec / 60), s = sec - m * 60;
   return `${m}:${s.toFixed(1).padStart(4, "0")}`;
 }
 
 // ---------- list ----------
+function updateListDownloadUi(): void {
+  const n = assets.filter((a) => selectedIds.has(a.id)).length;
+  els.listDownload.disabled = n === 0;
+  els.listDownload.textContent = n > 0 ? `ダウンロード（${n}件）` : "ダウンロード";
+  els.listSelectAll.checked = assets.length > 0 && n === assets.length;
+  els.listSelectAll.indeterminate = n > 0 && n < assets.length;
+}
 async function refreshList(selectId?: string): Promise<void> {
-  assets = (await listAssets({ kind: "audio" })).filter((a) => a.meta.pcm === true || a.appId === "voice");
+  assets = (await listAssets({ kind: "audio" })).filter(
+    (a) => (a.meta.pcm === true || a.appId === "voice") && a.meta.pendingSave !== true);
   els.list.replaceChildren();
   els.listEmpty.hidden = assets.length > 0;
   for (const a of assets) {
@@ -100,7 +141,17 @@ async function refreshList(selectId?: string): Promise<void> {
       <span class="meta">${formatDateTime(a.createdAt)}${dur ? ` ・ ${dur}` : ""} ・ ${formatBytes(a.size)}</span>`;
     b.title = "右クリック / 長押しでダウンロードなどのメニュー";
     b.addEventListener("click", () => void openAsset(a.id));
-    attachContextMenu(b, () => [
+    const row = el("div", "rec-row");
+    const check = el("input", "rec-check") as HTMLInputElement;
+    check.type = "checkbox";
+    check.checked = selectedIds.has(a.id);
+    check.setAttribute("aria-label", `「${a.name}」をダウンロード対象に選ぶ`);
+    check.addEventListener("change", () => {
+      if (check.checked) selectedIds.add(a.id); else selectedIds.delete(a.id);
+      updateListDownloadUi();
+    });
+    row.append(check, b);
+    attachContextMenu(row, () => [
       { label: "ダウンロード（WAV）", run: () => void downloadAsset(a, "wav") },
       { label: "MP3でダウンロード", run: () => void downloadAsset(a, "mp3") },
       { label: "FLACでダウンロード", run: () => void downloadAsset(a, "flac") },
@@ -133,7 +184,7 @@ async function refreshList(selectId?: string): Promise<void> {
           if (!ok) return;
           await trashAsset(a.id);
           if (current?.id === a.id) {
-            current = null; project = null; pcm = null; peaks = null;
+            current = null; project = null; dirty = false; pendingSave = false; pcm = null; peaks = null;
             info = { sampleRate: 48000, channels: 1, frames: 0 };
             edit = freshEdit(); playhead = 0;
             els.title.value = "新しい録音";
@@ -143,12 +194,34 @@ async function refreshList(selectId?: string): Promise<void> {
         })(),
       },
     ]);
-    els.list.append(b);
+    els.list.append(row);
   }
+  updateListDownloadUi();
   if (selectId) await openAsset(selectId);
 }
+els.listSelectAll.addEventListener("change", () => {
+  selectedIds.clear();
+  if (els.listSelectAll.checked) for (const a of assets) selectedIds.add(a.id);
+  void refreshList();
+});
+els.listDownload.addEventListener("click", async () => {
+  const targets = assets.filter((a) => selectedIds.has(a.id));
+  if (!targets.length) return;
+  const format = els.listDlFormat.value as "wav" | "mp3" | "flac";
+  els.listDownload.disabled = true;
+  try {
+    for (const a of targets) await downloadAsset(a, format);
+    toast(`${targets.length}件をダウンロードしました`);
+  } finally {
+    updateListDownloadUi();
+  }
+});
 async function openAsset(id: string): Promise<void> {
   if (recording) { toast("録音中は切り替えできません"); return; }
+  if (pendingSave && current && current.id !== id) {
+    toast("未保存の録音があります。先に「保存」ボタンを押してください");
+    return;
+  }
   stopPlayback();
   const asset = await getAsset(id);
   if (!asset) { toast("録音が見つかりません"); return; }
@@ -188,9 +261,16 @@ async function openAsset(id: string): Promise<void> {
   if (!edit.trimEnd || edit.trimEnd > duration()) edit.trimEnd = duration();
   playhead = edit.trimStart;
   els.title.value = asset.name;
+  pendingSave = asset.meta.pendingSave === true;
   syncEditUi();
   await refreshList();
-  setSaveState("保存済み（tools-proストレージ）");
+  if (pendingSave) {
+    dirty = true;
+    setSaveState("未保存です。トリムして「保存」を押してください");
+    updateSaveUi();
+  } else {
+    markSaved();
+  }
 }
 /**
  * Quick download from the recording list (right-click / long-press menu).
@@ -238,33 +318,94 @@ async function downloadAsset(asset: Asset, format: "wav" | "mp3" | "flac"): Prom
         { bitrateKbps: 192, title: asset.name });
     }
     await shareOrDownload(blob, filename);
-    toast(`${filename} を保存しました（${formatBytes(blob.size)}）`);
+    toast(`${filename} をダウンロードしました（${formatBytes(blob.size)}）`);
   } catch (e) {
     toast(e instanceof Error ? e.message : "ダウンロードに失敗しました");
   }
 }
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let saveSeq = 0;
+async function flushSave(explicit = false): Promise<void> {
+  if (!project || !current || recording) return;
+  clearTimeout(saveTimer);
+  const seq = ++saveSeq;
+  saving = true;
+  setSaveState("保存中…");
+  updateSaveUi();
+  try {
+    const typed = els.title.value.trim();
+    if (typed && typed !== current.name) {
+      current.name = typed;
+      await updateAsset(current);
+    }
+    project.data = { ...edit, markers: edit.markers.map((m) => ({ ...m })) };
+    project.name = current.name;
+    await saveProject(project);
+    if (pendingSave) {
+      // The save button is what puts a fresh recording into tools-pro storage
+      // (until then it is held back from the list below).
+      current.meta = { ...current.meta, pendingSave: false, recording: false };
+      await updateAsset(current);
+      pendingSave = false;
+    }
+    if (seq !== saveSeq) return;
+    markSaved();
+    if (explicit) toast("tools-proストレージに保存しました");
+    await refreshList();
+  } catch {
+    if (seq !== saveSeq) return;
+    dirty = true;
+    setSaveState("保存に失敗しました。「保存」ボタンでもう一度試してください");
+    updateSaveUi();
+    if (explicit) toast("保存に失敗しました");
+  } finally {
+    if (seq === saveSeq) { saving = false; updateSaveUi(); }
+  }
+}
 function persistEdit(): void {
   if (!project || !current) return;
-  project.data = { ...edit };
-  project.name = current.name;
-  setSaveState("保存中…");
+  dirty = true;
+  if (pendingSave) {
+    // A fresh recording only enters tools-pro storage when the user presses
+    // the save button, so do not autosave it into the list.
+    setSaveState("未保存です。トリムして「保存」を押してください");
+    updateSaveUi();
+    return;
+  }
+  setSaveState("未保存の変更があります（自動保存します）");
+  updateSaveUi();
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    void saveProject(project!).then(() => setSaveState("保存済み（tools-proストレージ）"));
-  }, 600);
+  saveTimer = setTimeout(() => { void flushSave(); }, 1200);
 }
+for (const b of [els.saveBtn, els.trimSaveBtn, els.saveBarBtn])
+  b.addEventListener("click", () => void flushSave(true));
 function syncEditUi(): void {
   const dur = duration();
   const has = !!current && dur > 0;
   for (const b of [els.play, els.toStart, els.markerBtn, els.markerAdd2, els.exportOpen,
     els.duplicate, els.favorite, els.del]) b.disabled = !has || recording;
-  els.trimStart.disabled = els.trimEnd.disabled = !has;
+  els.trimStart.disabled = els.trimEnd.disabled = !has || recording;
+  els.trimStartTime.disabled = els.trimEndTime.disabled = !has || recording;
+  for (const b of [els.trimSetStart, els.trimSetEnd, els.trimPreview, els.trimReset])
+    b.disabled = !has || recording;
   els.trimStart.max = els.trimEnd.max = String(Math.max(0, dur));
   els.trimStart.value = String(edit.trimStart);
   els.trimEnd.value = String(edit.trimEnd);
-  els.trimStartLabel.textContent = fmtTime(edit.trimStart);
-  els.trimEndLabel.textContent = fmtTime(edit.trimEnd);
+  if (document.activeElement !== els.trimStartTime) els.trimStartTime.value = fmtTime(edit.trimStart);
+  if (document.activeElement !== els.trimEndTime) els.trimEndTime.value = fmtTime(edit.trimEnd);
+  els.trimSummary.textContent = has
+    ? `${fmtTime(edit.trimStart)} 〜 ${fmtTime(edit.trimEnd)}（${formatDuration(Math.max(0, edit.trimEnd - edit.trimStart))}）`
+    : "録音を選ぶと範囲を設定できます";
+  const showHandles = has && !recording && dur > 0;
+  els.trimHandleStart.hidden = els.trimHandleEnd.hidden = !showHandles;
+  if (showHandles) {
+    // Keep the whole pill inside the waveform even at 0% / 100%.
+    els.trimHandleStart.style.left = `clamp(28px, ${(edit.trimStart / dur) * 100}%, calc(100% - 28px))`;
+    els.trimHandleEnd.style.left = `clamp(28px, ${(edit.trimEnd / dur) * 100}%, calc(100% - 28px))`;
+    els.trimHandleStart.setAttribute("aria-label", `開始 ${fmtTime(edit.trimStart)}。ドラッグで変更`);
+    els.trimHandleEnd.setAttribute("aria-label", `終了 ${fmtTime(edit.trimEnd)}。ドラッグで変更`);
+  }
+  updateSaveUi();
   els.fadeIn.value = String(edit.fadeIn);
   els.fadeOut.value = String(edit.fadeOut);
   els.gain.value = String(edit.gainDb);
@@ -365,15 +506,9 @@ function drawWave(): void {
     ctx.fillStyle = styles.getPropertyValue("--marker").trim() || "#facc15";
     for (const m of edit.markers) ctx.fillRect(x(m.atSec) - dpr, 0, 2 * dpr, 14 * dpr);
   }
-  // playhead / trim handles
+  // playhead (trim handles are DOM buttons overlaid on the waveform)
   ctx.fillStyle = styles.getPropertyValue("--record").trim() || "#ef4444";
   ctx.fillRect(x(recording ? viewDur : playhead) - dpr, 0, 2 * dpr, h);
-  if (!recording && dur > 0) {
-    ctx.fillStyle = fg;
-    for (const sec of [edit.trimStart, edit.trimEnd]) {
-      ctx.fillRect(x(sec) - 2 * dpr, 0, 4 * dpr, h);
-    }
-  }
 }
 new ResizeObserver(() => drawWave()).observe(els.waveWrap);
 addEventListener("tp-themechange", () => drawWave());
@@ -391,11 +526,41 @@ els.waveWrap.addEventListener("pointerdown", (e) => {
   applyDrag(sec);
 });
 els.waveWrap.addEventListener("pointermove", (e) => { if (dragMode) applyDrag(wavePos(e)); });
-els.waveWrap.addEventListener("pointerup", () => { dragMode = null; persistEdit(); });
+els.waveWrap.addEventListener("pointerup", () => {
+  if (dragMode === "start" || dragMode === "end") persistEdit();
+  dragMode = null;
+});
+for (const [handle, mode] of [[els.trimHandleStart, "start"], [els.trimHandleEnd, "end"]] as const) {
+  handle.addEventListener("pointerdown", (e) => {
+    if (!current || recording) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragMode = mode;
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener("pointermove", (e) => { if (dragMode === mode) applyDrag(wavePos(e)); });
+  handle.addEventListener("pointerup", () => {
+    if (dragMode === mode) persistEdit();
+    dragMode = null;
+  });
+  // Keyboard: arrows nudge the boundary by 0.1s (Shift = 1s).
+  handle.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const step = (e.shiftKey ? 1 : 0.1) * (e.key === "ArrowRight" ? 1 : -1);
+    dragMode = mode;
+    applyDrag((mode === "start" ? edit.trimStart : edit.trimEnd) + step);
+    dragMode = null;
+    persistEdit();
+  });
+}
 function applyDrag(sec: number): void {
-  if (dragMode === "start") edit.trimStart = Math.min(sec, edit.trimEnd - 0.05);
-  else if (dragMode === "end") edit.trimEnd = Math.max(sec, edit.trimStart + 0.05);
-  else playhead = sec;
+  if (dragMode === "start") {
+    edit.trimStart = Math.max(0, Math.min(sec, edit.trimEnd - 0.05));
+    playhead = edit.trimStart;
+  } else if (dragMode === "end") {
+    edit.trimEnd = Math.min(duration(), Math.max(sec, edit.trimStart + 0.05));
+  } else playhead = sec;
   syncEditUi();
 }
 function updateTimeChip(): void {
@@ -451,6 +616,11 @@ async function refreshMics(): Promise<void> {
   } catch { /* permission not granted yet */ }
 }
 async function startRecording(): Promise<void> {
+  if (pendingSave) {
+    toast("未保存の録音があります。先に「保存」ボタンを押してください");
+    els.saveBar.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
   if (!navigator.mediaDevices?.getUserMedia) {
     toast("このブラウザではマイク録音が使えません。音声ファイルを開いて編集できます。");
     return;
@@ -478,7 +648,7 @@ async function startRecording(): Promise<void> {
     ? typed : `録音 ${formatDateTime(Date.now())}`;
   recAsset = await createAsset({
     name: title, kind: "audio", mime: "audio/x-pcm", appId: "voice",
-    meta: { pcm: true, sampleRate, channels, preset, recording: true },
+    meta: { pcm: true, sampleRate, channels, preset, recording: true, pendingSave: true },
   });
   recOffset = 0; recFrames = 0; livePeakBuf = []; livePeaks = new Float32Array(0);
   const source = audioCtx.createMediaStreamSource(stream);
@@ -577,11 +747,11 @@ async function stopRecording(): Promise<void> {
   await cleanupRecording(true);
   recAsset = null;
   asset.size = recOffset;
-  asset.meta = { ...asset.meta, recording: false, durationSec: frames / sampleRate };
+  asset.meta = { ...asset.meta, recording: false, pendingSave: true, durationSec: frames / sampleRate };
   await updateAsset(asset);
-  setSaveState("保存済み（tools-proストレージ）");
-  toast(`録音を保存しました（${formatDuration(frames / sampleRate)}）`);
-  await refreshList(asset.id);
+  toast(`録音が終わりました（${formatDuration(frames / sampleRate)}）。トリムして「保存」を押してください`);
+  await openAsset(asset.id);
+  els.saveBar.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 els.record.addEventListener("click", () => {
   if (recording) void stopRecording();
@@ -654,12 +824,53 @@ els.toStart.addEventListener("click", () => { playhead = edit.trimStart; drawWav
 
 // ---------- edit controls ----------
 els.trimStart.addEventListener("input", () => {
-  edit.trimStart = Math.min(Number(els.trimStart.value), edit.trimEnd - 0.05);
+  edit.trimStart = Math.max(0, Math.min(Number(els.trimStart.value), edit.trimEnd - 0.05));
   playhead = edit.trimStart; syncEditUi(); persistEdit();
 });
 els.trimEnd.addEventListener("input", () => {
-  edit.trimEnd = Math.max(Number(els.trimEnd.value), edit.trimStart + 0.05);
+  edit.trimEnd = Math.min(duration(), Math.max(Number(els.trimEnd.value), edit.trimStart + 0.05));
   syncEditUi(); persistEdit();
+});
+function parseTimeInput(v: string): number | null {
+  const s = v.trim();
+  const m = s.match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/);
+  if (!m) return null;
+  return Number(m[1] ?? 0) * 60 + Number(m[2]);
+}
+els.trimStartTime.addEventListener("change", () => {
+  const sec = parseTimeInput(els.trimStartTime.value);
+  if (sec === null) { toast("時刻は「1:23.4」の形で入力してください"); syncEditUi(); return; }
+  edit.trimStart = Math.max(0, Math.min(sec, edit.trimEnd - 0.05));
+  playhead = edit.trimStart; syncEditUi(); persistEdit();
+});
+els.trimEndTime.addEventListener("change", () => {
+  const sec = parseTimeInput(els.trimEndTime.value);
+  if (sec === null) { toast("時刻は「1:23.4」の形で入力してください"); syncEditUi(); return; }
+  edit.trimEnd = Math.min(duration(), Math.max(sec, edit.trimStart + 0.05));
+  syncEditUi(); persistEdit();
+});
+els.trimSetStart.addEventListener("click", () => {
+  edit.trimStart = Math.max(0, Math.min(playhead, edit.trimEnd - 0.05));
+  syncEditUi(); persistEdit();
+  toast(`開始を ${fmtTime(edit.trimStart)} にしました`);
+});
+els.trimSetEnd.addEventListener("click", () => {
+  edit.trimEnd = Math.min(duration(), Math.max(playhead, edit.trimStart + 0.05));
+  syncEditUi(); persistEdit();
+  toast(`終了を ${fmtTime(edit.trimEnd)} にしました`);
+});
+els.trimPreview.addEventListener("click", () => {
+  stopPlayback();
+  playhead = edit.trimStart;
+  syncEditUi();
+  void togglePlay();
+});
+els.trimReset.addEventListener("click", () => {
+  edit.trimStart = 0;
+  edit.trimEnd = duration();
+  playhead = 0;
+  syncEditUi(); persistEdit();
+  toast("トリムをリセットしました（全体を使う範囲に戻しました）");
 });
 for (const [input, key] of [[els.fadeIn, "fadeIn"], [els.fadeOut, "fadeOut"], [els.gain, "gainDb"]] as const) {
   input.addEventListener("change", () => {
@@ -668,12 +879,11 @@ for (const [input, key] of [[els.fadeIn, "fadeIn"], [els.fadeOut, "fadeOut"], [e
   });
 }
 els.normalize.addEventListener("change", () => { edit.normalize = els.normalize.checked; persistEdit(); });
+els.title.addEventListener("input", () => { if (current) persistEdit(); });
 els.title.addEventListener("change", async () => {
   if (!current) return;
-  current.name = els.title.value.trim() || current.name;
+  await flushSave();
   els.title.value = current.name;
-  await updateAsset(current);
-  persistEdit();
   await refreshList();
 });
 els.favorite.addEventListener("click", async () => {
@@ -697,7 +907,7 @@ els.del.addEventListener("click", async () => {
   });
   if (!ok) return;
   await trashAsset(current.id);
-  current = null; project = null; pcm = null; peaks = null;
+  current = null; project = null; dirty = false; pendingSave = false; pcm = null; peaks = null;
   info = { sampleRate: 48000, channels: 1, frames: 0 };
   edit = freshEdit(); playhead = 0;
   els.title.value = "新しい録音";
@@ -830,12 +1040,12 @@ async function buildExport(): Promise<{ blob: Blob; filename: string }> {
 async function runExport(mode: "device" | "media"): Promise<void> {
   const buttons = [$("export-download"), $("export-save-media")] as HTMLButtonElement[];
   buttons.forEach((b) => { b.disabled = true; });
-  setSaveState("書き出し中…");
+  setSaveState("ダウンロード準備中…");
   try {
     const { blob, filename } = await buildExport();
     if (mode === "device") {
       await shareOrDownload(blob, filename);
-      toast(`${filename} を保存しました（${formatBytes(blob.size)}）`);
+      toast(`${filename} をダウンロードしました（${formatBytes(blob.size)}）`);
     } else {
       await createAsset({
         name: filename, kind: "audio", mime: blob.type, appId: "voice",
@@ -843,11 +1053,11 @@ async function runExport(mode: "device" | "media"): Promise<void> {
       }, await blob.arrayBuffer());
       toast(`${filename} をtools-proストレージへ保存しました`);
     }
-    setSaveState("保存済み（tools-proストレージ）");
+    markSaved();
     exportDialog.close();
   } catch (e) {
-    toast(e instanceof Error ? e.message : "書き出しに失敗しました");
-    setSaveState("書き出しに失敗しました");
+    toast(e instanceof Error ? e.message : "ダウンロードに失敗しました");
+    setSaveState("ダウンロードに失敗しました");
   } finally {
     buttons.forEach((b) => { b.disabled = false; });
   }
@@ -871,9 +1081,9 @@ void (async () => {
   const caps = await detectCapabilities(probeStorage);
   els.capState.textContent = caps.opfs
     ? "OPFS保存対応"
-    : caps.indexedDb ? "ブラウザ内保存（OPFS不可のため代替保存）" : "保存不可モード：書き出しで保管してください";
+    : caps.indexedDb ? "ブラウザ内保存（OPFS不可のため代替保存）" : "保存不可モード：ダウンロードして保管してください";
   if (!caps.mediaRecorder && !caps.audioWorklet)
-    els.transportNote.textContent = "このブラウザでは録音が使えません。音声ファイルを開いて編集・書き出しはできます。";
+    els.transportNote.textContent = "このブラウザでは録音が使えません。音声ファイルを開いて編集・ダウンロードはできます。";
   const est = await storageEstimate();
   if (est.quota && est.usage / est.quota > 0.85)
     toast("ストレージ容量が逼迫しています。メディアフォルダで整理してください。");
@@ -882,7 +1092,12 @@ void (async () => {
   const assetId = params.get("asset");
   const projectId = params.get("project");
   await refreshList();
-  if (assetId) await openAsset(assetId);
+  const unsaved = (await listAssets({ kind: "audio" })).find((a) => a.meta.pendingSave === true);
+  if (unsaved && !assetId && !projectId) {
+    await openAsset(unsaved.id);
+    toast("未保存の録音があります。トリムして「保存」を押してください");
+  }
+  else if (assetId) await openAsset(assetId);
   else if (projectId) {
     const p = await getProject(projectId);
     if (p?.assetId) await openAsset(p.assetId);
